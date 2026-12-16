@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>konge@lab: ~</title>
+  <style>
+    /* Farver: Portugal-grøn tekst, røde fejl, guld til detaljer */
+    :root {
+      --bg: #07100b;
+      --vindue: #0b1610;
+      --groen: #3dff8a;
+      --groen-svag: #1f8a4c;
+      --roed: #ff4d5e;
+      --guld: #ffd166;
+      --hvid: #d9ffe8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(ellipse at center, #0d2216 0%, var(--bg) 70%);
+      color: var(--groen);
+      font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+      font-size: 15px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* Terminal-vinduet */
+    .terminal {
+      position: relative;
+      width: 100%;
+      max-width: 780px;
+      height: min(640px, calc(100vh - 48px));
+      background: var(--vindue);
+      border: 1px solid #1d3a28;
+      border-radius: 12px;
+      box-shadow: 0 0 0 1px #000, 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(61, 255, 138, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Scanlines: svage vandrette striber som en gammel skærm */
+    .terminal::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px);
+      pointer-events: none;
+    }
+
+    /* Top-bjælken med de tre prikker */
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #0f1f16;
+      border-bottom: 1px solid #1d3a28;
+      color: var(--groen-svag);
+      font-size: 13px;
+    }
+    .prik { width: 12px; height: 12px; border-radius: 50%; }
+    .prik.r { background: #ff5f57; }
+    .prik.g { background: #febc2e; }
+    .prik.gr { background: #28c840; }
+    .topbar .titel { flex: 1; text-align: center; margin-right: 52px; }
+
+    /* Selve skærmen, hvor teksten kommer */
+    .skaerm {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px;
+      line-height: 1.55;
+      text-shadow: 0 0 6px rgba(61, 255, 138, 0.45);
+      cursor: text;
+    }
+    .linje { white-space: pre-wrap; word-break: break-word; }
+    .ascii { color: var(--groen); font-size: 13px; line-height: 1.15; white-space: pre; }
+    .svag { color: var(--groen-svag); }
+    .fejl { color: var(--roed); text-shadow: 0 0 6px rgba(255, 77, 94, 0.5); }
+    .guld { color: var(--guld); text-shadow: 0 0 6px rgba(255, 209, 102, 0.5); }
+    .hvid { color: var(--hvid); }
+    .prompt-tekst { color: var(--guld); }
+    .foto { max-width: 220px; border: 2px solid var(--groen); border-radius: 6px; margin: 6px 0; display: block; }
+
+    /* Kommandolinjen */
+    .input-linje { display: flex; gap: 8px; align-items: center; }
+    .input-linje[hidden] { display: none; }
+    #kommando {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--hvid);
+      font: inherit;
+      caret-color: var(--groen);
+      text-shadow: inherit;
+    }
+
+    /* Genvejsknapper i bunden */
+    .genveje {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid #1d3a28;
+      background: #0f1f16;
+      position: relative;
+      z-index: 1;
+    }
+    .genveje button {
+      background: transparent;
+      color: var(--groen);
+      border: 1px solid var(--groen-svag);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .genveje button:hover { background: var(--groen); color: var(--bg); }
+
+    /* Påskeæg: SIIUUU! */
+    .siu {
+      font-size: 42px;
+      font-weight: 900;
+      color: var(--guld);
+      display: inline-block;
+      animation: hop 0.9s ease-out;
+    }
+    @keyframes hop {
+      0% { transform: scale(0.2) rotate(-20deg); opacity: 0; }
+      60% { transform: scale(1.25) rotate(5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0); }
+    }
+
+    /* Mobil: vinduet fylder skærmen */
+    @media (max-width: 560px) {
+      body { padding: 0; font-size: 14px; }
+      .terminal { height: 100vh; border-radius: 0; }
+      .ascii { font-size: 7px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="terminal">
+    <div class="topbar">
+      <span class="prik r"></span><span class="prik g"></span><span class="prik gr"></span>
+      <span class="titel">konge@lab: ~</span>
+    </div>
+
+    <div class="skaerm" id="skaerm">
+      <div id="output"></div>
+      <div class="input-linje" id="inputLinje" hidden>
+        <span class="prompt-tekst">konge@lab:~#7$</span>
+        <input id="kommando" autocomplete="off" spellcheck="false" aria-label="Skriv en kommando">
+      </div>
+    </div>
+
+    <div class="genveje" id="genveje">
+      <button data-cmd="help">help</button>
+      <button data-cmd="whoami">whoami</button>
+      <button data-cmd="interesser">interesser</button>
+      <button data-cmd="traening">traening</button>
+      <button data-cmd="foto">foto</button>
+      <button data-cmd="clear">clear</button>
+    </div>
+  </div>
+
+  <input type="file" id="billedeValg" accept="image/*" hidden>
+
+  <script>
+    const output = document.getElementById("output");
+    const skaerm = document.getElementById("skaerm");
+    const inputLinje = document.getElementById("inputLinje");
+    const kommando = document.getElementById("kommando");
+    const billedeValg = document.getElementById("billedeValg");
+
+    const ASCII = [
+      "██╗  ██╗ ██████╗ ███╗   ██╗ ██████╗ ███████╗",
+      "██║ ██╔╝██╔═══██╗████╗  ██║██╔════╝ ██╔════╝",
+      "█████╔╝ ██║   ██║██╔██╗ ██║██║  ███╗█████╗  ",
+      "██╔═██╗ ██║   ██║██║╚██╗██║██║   ██║██╔══╝  ",
+      "██║  ██╗╚██████╔╝██║ ╚████║╚██████╔╝███████╗",
+      "╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═══╝ ╚═════╝ ╚══════╝"
+    ].join("\n");
+
+    // Hjælper: skriv en linje på skærmen (klasse = farve)
+    function skriv(tekst, klasse) {
+      const div = document.createElement("div");
+      div.className = "linje" + (klasse ? " " + klasse : "");
+      div.textContent = tekst;
+      output.appendChild(div);
+      rul();
+      return div;
+    }
+
+    function rul() { skaerm.scrollTop = skaerm.scrollHeight; }
+
+    const vent = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    // Skriv tekst frem bogstav for bogstav
+    async function skrivFrem(tekst, klasse, fart = 18) {
+      const div = skriv("", klasse);
+      for (const tegn of tekst) {
+        div.textContent += tegn;
+        rul();
+        await vent(fart);
+      }
+    }
+
+    // Load-bjælke, fx [████████░░] 80%
+    function bjaelke(procent) {
+      const fyldt = Math.round(procent / 5);
+      return "[" + "█".repeat(fyldt) + "░".repeat(20 - fyldt) + "] " + procent + "%";
+    }
+
+    // ===== Kommandoerne. Tilføj en ny kommando her. =====
+    const kommandoer = {
+      help: {
+        info: "vis alle kommandoer",
+        koer() {
+          skriv("Tilgængelige kommandoer:", "guld");
+          for (const [navn, k] of Object.entries(kommandoer)) {
+            if (k.skjult) continue;
+            skriv("  " + navn.padEnd(12) + "– " + k.info);
+          }
+        }
+      },
+      whoami: {
+        info: "hvem er jeg?",
+        koer() {
+          skriv("navn     : Konge", "hvid");
+          skriv("rolle    : lærling i Claude Code-laboratoriet");
+          skriv("mission  : bygge små digitale produkter");
+          skriv("trøje    : #7", "guld");
+        }
+      },
+      interesser: {
+        info: "mine 3 interesser",
+        async koer() {
+          const liste = [["🤖 Claude Code", 92], ["📈 Trading    ", 88], ["💼 Forretning ", 85]];
+          for (const [navn, procent] of liste) {
+            const div = skriv(navn + "  " + bjaelke(0));
+            for (let p = 0; p <= procent; p += 4) {
+              div.textContent = navn + "  " + bjaelke(p);
+              await vent(15);
+            }
+            div.textContent = navn + "  " + bjaelke(procent);
+          }
+        }
+      },
+      traening: {
+        info: "min træning",
+        koer() {
+          skriv("🏃 løb: Jeg løber X gange om ugen.", "hvid");
+          skriv("status: konditionen kompilerer...", "svag");
+        }
+      },
+      foto: {
+        info: "vælg et billede af mig",
+        koer() {
+          skriv("åbner billedvælger... (billedet bliver på din computer)", "svag");
+          billedeValg.click();
+        }
+      },
+      clear: {
+        info: "ryd skærmen",
+        koer() { output.innerHTML = ""; }
+      },
+      ronaldo: {
+        skjult: true,
+        info: "???",
+        async koer() {
+          skriv("Indlæser legende #7 ...", "svag");
+          await vent(400);
+          const div = document.createElement("div");
+          div.innerHTML = '<span class="siu">SIIUUU! ⚽</span>';
+          output.appendChild(div);
+          rul();
+        }
+      }
+    };
+
+    // Kør en kommando, som man har skrevet eller klikket på
+    const historik = [];
+    let historikPlads = 0;
+    let travl = false;
+
+    async function koer(tekst) {
+      if (travl) return;
+      const cmd = tekst.trim().toLowerCase();
+      skriv("konge@lab:~#7$ " + tekst, "prompt-tekst");
+      if (!cmd) return;
+      historik.push(cmd);
+      historikPlads = historik.length;
+
+      const k = kommandoer[cmd];
+      if (!k) {
+        skriv("bash: " + cmd + ": kommando ikke fundet. Skriv 'help'.", "fejl");
+        return;
+      }
+      travl = true;
+      await k.koer();
+      travl = false;
+      rul();
+    }
+
+    // Enter = kør. Pil op/ned = tidligere kommandoer.
+    kommando.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const tekst = kommando.value;
+        kommando.value = "";
+        koer(tekst);
+      } else if (e.key === "ArrowUp" && historikPlads > 0) {
+        historikPlads--;
+        kommando.value = historik[historikPlads];
+        e.preventDefault();
+      } else if (e.key === "ArrowDown") {
+        historikPlads = Math.min(historikPlads + 1, historik.length);
+        kommando.value = historik[historikPlads] || "";
+      }
+    });
+
+    // Klik på genvejsknapper
+    document.getElementById("genveje").addEventListener("click", (e) => {
+      const cmd = e.target.dataset.cmd;
+      if (cmd) { koer(cmd); kommando.focus(); }
+    });
+
+    // Klik hvor som helst på skærmen = skriv i kommandolinjen
+    skaerm.addEventListener("click", () => kommando.focus());
+
+    // Når et billede er valgt, vis det i terminalen.
+    // Billedet bliver på din computer og sendes ingen steder hen.
+    billedeValg.addEventListener("change", () => {
+      const fil = billedeValg.files[0];
+      if (!fil) return;
+      const img = document.createElement("img");
+      img.className = "foto";
+      img.alt = "Billede af Konge";
+      img.src = URL.createObjectURL(fil);
+      img.onload = rul;
+      output.appendChild(img);
+      skriv("✔ billede indlæst: " + fil.name, "svag");
+      billedeValg.value = "";
+    });
+
+    // Opstart: velkomst skrives frem
+    async function opstart() {
+      await skrivFrem("booting konge-os v7.0 ...", "svag", 22);
+      await skrivFrem("[ OK ] interesser indlæst", "svag", 8);
+      await skrivFrem("[ OK ] løbesko snøret", "svag", 8);
+      await vent(200);
+      skriv(ASCII, "ascii");
+      await vent(200);
+      await skrivFrem("Velkommen til Konges terminal. Skriv 'help' for at se kommandoer.", "hvid", 16);
+      skriv(" ");
+      inputLinje.hidden = false;
+      kommando.focus();
+      rul();
+    }
+
+    opstart();
+  </script>
+</body>
+</html>
