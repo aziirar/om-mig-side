@@ -86,6 +86,15 @@
     .fejl { color: var(--roed); text-shadow: 0 0 6px rgba(255, 77, 94, 0.5); }
     .guld { color: var(--guld); text-shadow: 0 0 6px rgba(255, 209, 102, 0.5); }
     .hvid { color: var(--hvid); }
+    /* Fremhævet tekst: stor, fed og guld med glød */
+    .fremhaev {
+      color: var(--guld);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-shadow: 0 0 10px rgba(255, 209, 102, 0.8);
+      margin: 4px 0;
+    }
     .prompt-tekst { color: var(--guld); }
     .foto { max-width: 220px; border: 2px solid var(--groen); border-radius: 6px; margin: 6px 0; display: block; }
 
@@ -260,7 +269,7 @@
       traening: {
         info: "min træning",
         koer() {
-          skriv("🏃 løb: Jeg løber X gange om ugen.", "hvid");
+          skriv("🏃 Jeg løber 5 gange om ugen!", "fremhaev");
           skriv("status: konditionen kompilerer...", "svag");
         }
       },
